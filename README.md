@@ -208,7 +208,8 @@ histone mRNAs). Filtered after DESeq2, so padj is the full table's.
 
 `config/samples.csv` has one row per library: `sample_id`, `target`, `timepoint`, `condition`,
 `rep`, `read_type` (`ribo` or `rna`), `fastq_1`, `fastq_2` (empty for single-end) and
-`experiment`.
+`experiment`. The tracked one is an example (one experiment, `targetA_4h`: 3 replicates per
+condition and assay); put the real sheet in `config/local/samples.csv` (Setup).
 - Experiment names are free (e.g. `<target>_<timepoint>`); nothing parses them, nor the sample
   ids. Assay, condition, target and timepoint come from their columns.
 - `condition` is one of the two of config `conditions` (checked when the workflow starts). An
