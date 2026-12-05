@@ -250,7 +250,7 @@ histone mRNAs). Filtered after DESeq2, so padj is the full table's.
   (`samples`, `RESULTS_DIR`, `LOG_DIR`, e.g. `results_<dataset>` / `logs_<dataset>`, and e.g.
   `align: adapter`, `randomer_5p`, `randomer_3p` for another library kit), passed in `RUN_CONFIG`:
   the drivers layer it after `config/local/config.yaml`, e.g.
-  `RUN_CONFIG=config/local/R002/config.yaml ./snakemake.sh -n`.
+  `RUN_CONFIG=config/local/<dataset>/config.yaml ./snakemake.sh -n`.
 
 ## Running
 

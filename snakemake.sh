@@ -7,7 +7,7 @@ conda activate snake
 
 # Untracked machine-specific paths, layered over config/config.yaml (README.md);
 # then $RUN_CONFIG if set (another dataset's config, e.g.
-# RUN_CONFIG=config/local/R002/config.yaml), in the same --configfile: a second
+# RUN_CONFIG=config/local/<dataset>/config.yaml), in the same --configfile: a second
 # --configfile replaces the first
 CONFIGS=()
 [[ -f config/local/config.yaml ]] && CONFIGS+=(config/local/config.yaml)
