@@ -64,8 +64,9 @@ align:
 # RNA-seq adapter trimming (workflow/rules/rnaseq.smk, cutadapt_rna), before
 # salmon: the 3' ends of both mates are quality-trimmed (`qualcutoff`, as the
 # Ribo-seq's) and `adapter` is cut (AGATCGGAAGAGC: the start of both TruSeq
-# adapters; >= 3 nt of it); a pair with a mate shorter than `minlength` after
-# trimming is dropped (35: the shortest read in the fastqs that came trimmed).
+# adapters; >= 1 nt of it: the fastqs come untrimmed); a pair with a mate
+# shorter than `minlength` after trimming is dropped (35: the shortest read in
+# the fastqs that came trimmed earlier).
 rnaseq_trim:
   adapter: "AGATCGGAAGAGC"
   minlength: 35
