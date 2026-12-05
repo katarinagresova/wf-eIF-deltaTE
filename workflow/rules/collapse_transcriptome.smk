@@ -1,6 +1,6 @@
-# Re-collapse the raw HCT116 transcriptome ourselves (Frederick's own collapsed
-# reference picks one representative per gene_id, biotype-blind, and never
-# checks for a CDS shared ACROSS gene_ids): a group of transcripts with an
+# Collapse the raw HCT116 transcriptome by CDS (one representative per
+# gene_id, biotype-blind, would miss a CDS shared ACROSS gene_ids): a group of
+# transcripts with an
 # identical CDS exon chain (same chrom/strand/CDS intervals) is indistinguishable
 # to a Ribo-seq read over the CDS, so each group keeps exactly one
 # representative (scripts/collapse_transcriptome.py says the tie-break).

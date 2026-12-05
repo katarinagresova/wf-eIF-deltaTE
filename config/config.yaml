@@ -102,8 +102,9 @@ references:
 
 # Ribo-seq read lengths counted, [lo, hi] nt, the same window in every library:
 # a window chosen per library can drop a length class at its edge in some
-# libraries only, and the spike-in size factors move with it. 24-30 nt, agreed
-# with the collaborators after looking at the data (2026-10-20).
+# libraries only, and the spike-in size factors move with it. 24-30 nt was
+# chosen for our libraries from their read length distributions; check it
+# for other data (ribokit's qc.tsv, the rpf_qc plots).
 read_lengths: [24, 30]
 
 # RNA-seq library correction (workflow/rules/rna_correction.smk). Within each
@@ -124,9 +125,8 @@ rna_correction:
 # The filtered master table (workflow/rules/master.smk), next to the full one:
 # per experiment, a transcript is kept if, in every library of the reference
 # condition, its Ribo-seq ritpm >= min_ribo_tpm and its RNA-seq TPM >=
-# min_rna_tpm. The Ribo-seq floor is the paper's row filter (wf-transmod-data's
-# ribo_tpm_threshold); the RNA-seq floor drops transcripts the RNA-seq barely
-# sees (mostly histone mRNAs, which have no poly(A) tail), whose TE is
+# min_rna_tpm. The RNA-seq floor drops transcripts the RNA-seq barely sees
+# (mostly histone mRNAs, which have no poly(A) tail), whose TE is
 # meaningless. Applied after DESeq2: padj is the full table's.
 master_filter:
   min_ribo_tpm: 5

@@ -200,9 +200,8 @@ same rows and columns; only the TE and RPF columns differ. The experiments are s
 
 `results/master/eif-master.{norm}.filtered.csv`: the same table restricted, per experiment, to the
 transcripts with Ribo-seq ritpm >= 5 and RNA-seq TPM >= 1 in every library of the reference
-condition (config `master_filter`). The Ribo-seq floor is the paper's row filter; the RNA-seq
-floor drops transcripts whose TE is meaningless because the RNA-seq barely sees them (mostly
-histone mRNAs). Filtered after DESeq2, so padj is the full table's.
+condition (config `master_filter`). The RNA-seq floor drops transcripts whose TE is meaningless
+because the RNA-seq barely sees them (mostly histone mRNAs). Filtered after DESeq2, so padj is the full table's.
 
 ## Sample sheet
 

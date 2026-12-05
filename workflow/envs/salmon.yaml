@@ -1,4 +1,4 @@
-# salmon version = the eIF pipeline's container
+# salmon version = the original analysis's
 name: salmon
 channels:
   - conda-forge

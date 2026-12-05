@@ -1,7 +1,6 @@
-# workflow/scripts/deseq2.R: DESeq2 and readr. Versions = the eIF pipeline's
-# container, docker://ggvillamil/eif (R 4.3.1 / Bioconductor 3.17, read from
-# its installed.packages()): R, DESeq2 and the packages it computes with,
-# readr and its parser vroom.
+# workflow/scripts/deseq2.R: DESeq2 and readr. Versions = the original
+# analysis's (R 4.3.1 / Bioconductor 3.17): R, DESeq2 and the packages it
+# computes with, readr and its parser vroom.
 channels:
   - conda-forge
   - bioconda

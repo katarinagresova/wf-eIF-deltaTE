@@ -1,5 +1,4 @@
-# The eIF master table (workflow/scripts/master_table.py), the table the
-# paper reads through wf-transmod-data (its HCT116_ISOFORMS_TE: logTE), from
+# The eIF master table (workflow/scripts/master_table.py), from
 # the deltaTE results and quants of every experiment run with a deltaTE model
 # (DELTATE_EXPERIMENTS, deltate.smk). One table per Ribo-seq normalisation
 # (deltate.smk's <norm>): TE and RPF from deltaTE_<norm> and diffribo_<norm>;

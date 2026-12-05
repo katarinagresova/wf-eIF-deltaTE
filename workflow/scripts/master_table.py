@@ -1,5 +1,4 @@
-"""The eIF master table (workflow/rules/master.smk), the TE table wf-transmod-data reads; one per Ribo-seq
-normalisation <norm> (yeastnorm, autonorm).
+"""The eIF master table (workflow/rules/master.smk); one per Ribo-seq normalisation <norm> (yeastnorm, autonorm).
 
 - per experiment, an outer join on transcript of log2FC/padj from deseq_res_deltaTE_<norm> (TE),
   deseq_res_diffribo_<norm> (RPF) and deseq_res_difftotal_autonorm (RNA), the ritpm per Ribo-seq library
