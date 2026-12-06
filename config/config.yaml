@@ -56,6 +56,10 @@ align:
   # defaults in the driver only, not in a SLURM job (KeyError there)
   randomer_5p: 4
   randomer_3p: 4
+  # UMI deduplication (umi_tools dedup --method; the UMI is the two randomers):
+  # unique = reads with the same alignment start, read length and UMI are one
+  # molecule. The module's schema has no default, so it must be set here
+  umi_method: "unique"
   # human_transcriptome_fa: not set here -- collapse_transcriptome.smk builds
   # it from collapse_transcriptome: above, passed in by align.smk
   spike_in_transcriptome_fa: "/path/to/yeast_transcriptome.fa"

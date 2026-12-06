@@ -1,4 +1,4 @@
-# MultiQC report only; the eIF pipeline's container had no MultiQC step.
+# MultiQC report only; the original pipeline had no MultiQC step.
 name: multiqc
 channels:
   - conda-forge

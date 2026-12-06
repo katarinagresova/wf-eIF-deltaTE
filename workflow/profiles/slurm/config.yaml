@@ -21,17 +21,13 @@ default-resources:
   cpus_per_task: 1
 
 # align.smk imports wf-riboseq-align once, as align_<rulename>, and
-# set-resources matches rule names exactly. Values copied from
-# wf-riboseq-align/workflow/profiles/slurm/config.yaml. Without them,
-# default-resources' cpus_per_task: 1 would override the rules' own
-# threads: 8.
+# set-resources matches rule names exactly. Values = the module rules'
+# threads: (their mem_mb is in the rules). Without them, default-resources'
+# cpus_per_task: 1 would override the rules' own threads.
 set-resources:
   align_cutadapt_reads:
     cpus_per_task: 4
-  # holds every distinct read in memory
-  align_collapse_reads:
-    mem_mb: 16000
-  align_trim_reads:
+  align_dedup:
     cpus_per_task: 4
   align_bowtie_index:
     cpus_per_task: 8
