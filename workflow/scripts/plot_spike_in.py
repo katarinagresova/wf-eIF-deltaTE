@@ -10,11 +10,14 @@ the libraries grouped by experiment:
   1. footprints, human and spike-in (log scale)
   2. spike-in footprints, % of human + spike-in
 
+The figure is also written as a PNG next to the PDF (<out>.png).
+
 Usage: plot_spike_in.py <out.tsv> <out.pdf>
            --lib <experiment> <sample> <condition> <rep> <human stats.tsv> <spike-in stats.tsv> ...
 """
 
 import argparse
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -89,6 +92,7 @@ def plot(table, out):
         label.set_color("black")
     left.set_ylim(library_y[-1] + 1, -1)
     fig.savefig(out)
+    fig.savefig(Path(out).with_suffix(".png"), dpi=200)
 
 
 def main():

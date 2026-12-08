@@ -11,10 +11,13 @@ coloured by condition or by region / frame:
 The read lengths shown are the window [lo, hi] (config read_lengths), the one
 ribokit counts; reads outside it (and without a CDS) have no region.
 
+Also writes the figure as a PNG next to the PDF (<out>.png).
+
 Usage: plot_rpf_qc.py <out.pdf> <experiment> <lo> <hi> --lib <sample> <condition> <qc.tsv> ...
 """
 
 import argparse
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -115,6 +118,7 @@ def main():
     plot_phases(axes[2], qc, args.lo, args.hi)
     fig.suptitle(args.experiment, fontsize=13)
     fig.savefig(args.out)
+    fig.savefig(Path(args.out).with_suffix(".png"), dpi=200)
 
 
 if __name__ == "__main__":

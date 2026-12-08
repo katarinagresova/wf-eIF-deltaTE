@@ -2,13 +2,13 @@
 # (reads per read length, P-site region and 5' end phase), the footprint length
 # distribution, the P-site region and the 5' end phase in the CDS, per read
 # length, in the config read_lengths window. In results/rpf_qc/<exp>/:
-#   <exp>_rpf_qc.pdf     the three plots in a row, a line or dot per library
+#   <exp>_rpf_qc.{pdf,png}  the three plots in a row, a line or dot per library
 # The spike-in QC, all Ribo-seq libraries of the run in one, from ribokit.smk's
 # <sample>.{human,yeast}.stats.tsv: per library the footprints ribokit counted
 # (reads_assigned), human and spike-in, and the spike-in % of their sum. In
 # results/rpf_qc/:
 #   spike_in.tsv         experiment, sample, condition, rep, human, spike_in, spike_in_percent
-#   spike_in.pdf         the footprints (log scale) and the spike-in %, a row per library
+#   spike_in.{pdf,png}   the footprints (log scale) and the spike-in %, a row per library
 
 RPF_QC_DIR = f"{RESULTS_DIR}/rpf_qc"
 RPF_QC_OUT = f"{RPF_QC_DIR}/{{exp}}"
@@ -31,7 +31,8 @@ rule rpf_qc_plot:
         qc=rpf_qc_tables,
         script=workflow.source_path("../scripts/plot_rpf_qc.py"),
     output:
-        f"{RPF_QC_OUT}/{{exp}}_rpf_qc.pdf",
+        pdf=f"{RPF_QC_OUT}/{{exp}}_rpf_qc.pdf",
+        png=f"{RPF_QC_OUT}/{{exp}}_rpf_qc.png",
     wildcard_constraints:
         exp=EXPERIMENT_RE,
     params:
@@ -43,7 +44,7 @@ rule rpf_qc_plot:
     conda:
         "../envs/rpf_qc.yaml"
     shell:
-        "python {input.script} {output} {wildcards.exp} {params.lo} {params.hi} {params.libraries} > {log} 2>&1"
+        "python {input.script} {output.pdf} {wildcards.exp} {params.lo} {params.hi} {params.libraries} > {log} 2>&1"
 
 
 def spike_in_libraries(wc, input):
@@ -61,6 +62,7 @@ rule spike_in_qc_plot:
     output:
         tsv=f"{RPF_QC_DIR}/spike_in.tsv",
         pdf=f"{RPF_QC_DIR}/spike_in.pdf",
+        png=f"{RPF_QC_DIR}/spike_in.png",
     params:
         libraries=spike_in_libraries,
     log:
