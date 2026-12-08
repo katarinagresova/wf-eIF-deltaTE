@@ -165,6 +165,12 @@ alignment assigned to a CDS, its P-site position; `qc.tsv`: every read once, per
 P-site region and 5' end phase in the CDS, for QC plots). ribokit is installed from GitHub at the
 commit pinned in `workflow/envs/ribokit.yaml`.
 
+`workflow/rules/rpf_qc.smk` plots the Ribo-seq QC: per experiment
+`results/rpf_qc/<experiment>/<experiment>_rpf_qc.pdf` (footprint lengths, P-site region and
+5' end phase, from `qc.tsv`), and for all libraries of the run `results/rpf_qc/spike_in.{tsv,pdf}`:
+per library the human and spike-in footprints ribokit counted (`stats.tsv` `reads_assigned`, the
+reads the size factors of `yeastnorm` come from) and the spike-in % of their sum.
+
 ## deltaTE: DESeq2
 
 `workflow/rules/deltate.smk`, per experiment with both conditions in both assays (the others

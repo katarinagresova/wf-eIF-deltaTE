@@ -1,4 +1,4 @@
-# Python + matplotlib for workflow/scripts/plot_rpf_qc.py.
+# Python + matplotlib for workflow/scripts/plot_rpf_qc.py and plot_spike_in.py.
 name: rpf_qc
 channels:
   - conda-forge

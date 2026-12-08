@@ -3,6 +3,12 @@
 # distribution, the P-site region and the 5' end phase in the CDS, per read
 # length, in the config read_lengths window. In results/rpf_qc/<exp>/:
 #   <exp>_rpf_qc.pdf     the three plots in a row, a line or dot per library
+# The spike-in QC, all Ribo-seq libraries of the run in one, from ribokit.smk's
+# <sample>.{human,yeast}.stats.tsv: per library the footprints ribokit counted
+# (reads_assigned), human and spike-in, and the spike-in % of their sum. In
+# results/rpf_qc/:
+#   spike_in.tsv         experiment, sample, condition, rep, human, spike_in, spike_in_percent
+#   spike_in.pdf         the footprints (log scale) and the spike-in %, a row per library
 
 RPF_QC_DIR = f"{RESULTS_DIR}/rpf_qc"
 RPF_QC_OUT = f"{RPF_QC_DIR}/{{exp}}"
@@ -38,3 +44,28 @@ rule rpf_qc_plot:
         "../envs/rpf_qc.yaml"
     shell:
         "python {input.script} {output} {wildcards.exp} {params.lo} {params.hi} {params.libraries} > {log} 2>&1"
+
+
+def spike_in_libraries(wc, input):
+    """plot_spike_in.py's --lib arguments: per library its experiment, sample id, condition, rep and stats tables."""
+    libs = [(exp, s) for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")]
+    return " ".join(f"--lib {exp} {s} {SAMPLES.at[s, 'condition']} {SAMPLES.at[s, 'rep']} {human} {spike_in}"
+                    for (exp, s), human, spike_in in zip(libs, input.human, input.spike_in))
+
+
+rule spike_in_qc_plot:
+    input:
+        human=[f"{RIBOKIT_DIR}/{exp}/{s}.human.stats.tsv" for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")],
+        spike_in=[f"{RIBOKIT_DIR}/{exp}/{s}.yeast.stats.tsv" for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")],
+        script=workflow.source_path("../scripts/plot_spike_in.py"),
+    output:
+        tsv=f"{RPF_QC_DIR}/spike_in.tsv",
+        pdf=f"{RPF_QC_DIR}/spike_in.pdf",
+    params:
+        libraries=spike_in_libraries,
+    log:
+        f"{LOG_DIR}/rpf_qc/spike_in.log",
+    conda:
+        "../envs/rpf_qc.yaml"
+    shell:
+        "python {input.script} {output.tsv} {output.pdf} {params.libraries} > {log} 2>&1"

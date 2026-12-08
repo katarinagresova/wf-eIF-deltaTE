@@ -2,7 +2,7 @@
 # wf-riboseq-align, imported once for all of them (rules/align.smk), the
 # RNA-seq quantified and the expression filter (rules/rnaseq.smk), with the
 # RNA-seq library correction (rules/rna_correction.smk), the Ribo-seq
-# quantification (rules/ribokit.smk) and its QC panel (rules/rpf_qc.smk), the
+# quantification (rules/ribokit.smk) and its QC (rules/rpf_qc.smk), the
 # deltaTE model (rules/deltate.smk) and the master table (rules/master.smk).
 
 import os
@@ -72,6 +72,9 @@ rule all:
          for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo") for species in ("human", "yeast")],
         # the Ribo-seq QC panel per experiment
         [f"{RPF_QC_DIR}/{exp}/{exp}_rpf_qc.pdf" for exp in EXPERIMENT_NAMES],
+        # the spike-in QC, all Ribo-seq libraries of the run
+        f"{RPF_QC_DIR}/spike_in.tsv",
+        f"{RPF_QC_DIR}/spike_in.pdf",
         # the deltaTE model + DESeq2 per assay: the experiments with both
         # conditions in both assays only (deltate.smk)
         [f"{DELTATE_DIR}/{exp}/deseq_res_{kind}.tsv"
