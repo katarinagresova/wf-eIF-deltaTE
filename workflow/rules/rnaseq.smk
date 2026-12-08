@@ -84,7 +84,8 @@ rule salmon_index:
         "-i {output} > {log} 2>&1"
 
 
-# The fastqs come untrimmed (demultiplexed without adapter trimming).
+# The fastqs come untrimmed (demultiplexed without adapter trimming), or
+# trimmed by the demultiplexer (config min_overlap, below).
 # envs/cutadapt.yaml is wf-riboseq-align's at ALIGN_COMMIT byte for byte, so
 # the align module's built env is reused.
 rule cutadapt_rna:
@@ -98,6 +99,7 @@ rule cutadapt_rna:
         **RNASEQ_CONSTRAINTS,
     params:
         adapter=config["rnaseq_trim"]["adapter"],
+        min_overlap=config["rnaseq_trim"]["min_overlap"],
         minlength=config["rnaseq_trim"]["minlength"],
         qualcutoff=config["rnaseq_trim"]["qualcutoff"],
     log:
@@ -106,15 +108,16 @@ rule cutadapt_rna:
         "../envs/cutadapt.yaml"
     threads: 4
     shell:
-        # -O 1, as the demultiplexer trimmed most of the earlier, pre-trimmed
-        # fastqs (every adapter match at the read end, down to 1 nt), not -O 6
-        # as wf-riboseq-align's cutadapt_reads: salmon counts a pair with
-        # 1-5 nt of adapter left in as a dovetail but leaves it out of the
-        # fragment length distribution, and so of the effective lengths (with
-        # -O 6 a notch at 96-100 nt, with -O 3 at 99-100 nt); a chance 1-2 nt
-        # match only shortens a read. -O and the quality cutoff apply to both
-        # mates.
-        "cutadapt --cores {threads} -a {params.adapter} -A {params.adapter} -O 1 "
+        # -O = config min_overlap: 1 for untrimmed fastqs, as the demultiplexer
+        # trimmed most of the earlier, pre-trimmed fastqs (every adapter match
+        # at the read end, down to 1 nt); 3 for such pre-trimmed fastqs (1 cuts
+        # chance matches again). Not -O 6 as wf-riboseq-align's cutadapt_reads:
+        # salmon counts a pair with 1-5 nt of adapter left in as a dovetail but
+        # leaves it out of the fragment length distribution, and so of the
+        # effective lengths (with -O 6 a notch at 96-100 nt, with -O 3 at
+        # 99-100 nt); a chance 1-2 nt match only shortens a read. -O and the
+        # quality cutoff apply to both mates.
+        "cutadapt --cores {threads} -a {params.adapter} -A {params.adapter} -O {params.min_overlap} "
         "--minimum-length {params.minlength} --quality-cutoff {params.qualcutoff} "
         "-o {output.fastq1} -p {output.fastq2} "
         "{input.fastq1} {input.fastq2} > {log} 2>&1"

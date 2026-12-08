@@ -117,8 +117,8 @@ once, in `results/align/`.
 `workflow/rules/rnaseq.smk`, per experiment:
 - cutadapt trims the 3' end of both mates: bases below quality `qualcutoff` (20), then the
   adapter (config `rnaseq_trim`: `adapter`, the start of both TruSeq adapters; every match at
-  the read end, down to 1 nt: the fastq files are expected untrimmed); a pair with a mate shorter
-  than `minlength` (35) is dropped.
+  the read end of at least `min_overlap` nt: 1 for untrimmed fastq files, 3 for files that
+  the demultiplexer trimmed already); a pair with a mate shorter than `minlength` (35) is dropped.
 - salmon 1.10.2 quantifies each paired-end library on its trimmed fastq files, by selective alignment
   (`-l A --seqBias --gcBias`), against an index of the collapsed transcriptome with every
   sequence of the genome (config
