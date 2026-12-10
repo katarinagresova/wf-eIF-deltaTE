@@ -5,8 +5,8 @@
 # config/local/config.yaml, which snakemake.sh and slurm_job.sh layer on top.
 
 samples: "config/samples.csv"
-RESULTS_DIR: "results"
-LOG_DIR: "logs"
+# run_id: not set here. Each run writes into runs/<run_id>/{results,logs}/; the
+# launchers set it to the start time, `--config run_id=<id>` gives one (README.md, Runs).
 
 # Timepoints to analyze. The workflow will run the deltaTE analysis for each
 # timepoint, using the samples in config/samples.csv that match that timepoint.

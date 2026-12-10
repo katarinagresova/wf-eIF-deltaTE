@@ -18,6 +18,7 @@ venv/
 # Snakemake
 .snakemake/
 logs/
+runs/
 
 # Machine-specific paths (config/local/config.yaml, see README.md)
 config/local/

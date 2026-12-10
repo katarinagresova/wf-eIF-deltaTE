@@ -5,15 +5,31 @@
 # quantification (rules/ribokit.smk) and its QC (rules/rpf_qc.smk), the
 # deltaTE model (rules/deltate.smk) and the master table (rules/master.smk).
 
+import datetime
 import os
 import re
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
 
 import pandas as pd
+import yaml
+from snakemake import __version__ as SNAKEMAKE_VERSION
+from snakemake.exceptions import WorkflowError
 
 configfile: "config/config.yaml"
 
-RESULTS_DIR = config.get("RESULTS_DIR", "results")
-LOG_DIR = config.get("LOG_DIR", "logs")
+# The run (README.md, Runs): all outputs in runs/<run_id>/. snakemake.sh and
+# slurm_job.sh add `--config run_id=<start time>` if the command line has no
+# run_id=; a bare snakemake call must give it. An existing run_id continues that run.
+RUN_ID = str(config.get("run_id", ""))
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", RUN_ID):
+    raise WorkflowError(f"config run_id {RUN_ID!r}: give --config run_id=<id> (A-Z a-z 0-9 . _ -)")
+# relative: snakemake keys its metadata by the output path as written
+RESULTS_DIR = f"runs/{RUN_ID}/results"
+LOG_DIR = f"runs/{RUN_ID}/logs"
 
 SAMPLES = pd.read_csv(config["samples"], dtype=str, keep_default_na=False).set_index("sample_id", drop=False)
 RIBO_SAMPLES = list(SAMPLES.loc[SAMPLES["read_type"] == "ribo", "sample_id"])
@@ -86,3 +102,68 @@ rule all:
         # the master tables, yeastnorm and autonorm, full and filtered (if any experiment has deltaTE)
         [f"{RESULTS_DIR}/master/eif-master.{norm}{f}.csv" for norm in MASTER_NORMS for f in ("", ".filtered")]
         if DELTATE_EXPERIMENTS else [],
+
+
+# The run record (README.md, Runs), in runs/<run_id>/results/config/<start>/,
+# one folder per driver that starts jobs. onstart runs in the driver only,
+# before the first job; not in a dry run, nor when there is nothing to do.
+# A run starts only from a commit: `git status --porcelain` empty in this repo
+# and in the align_snakefile checkout, if set.
+def _git(repo, *args):
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=True).stdout.rstrip()
+
+
+def _tree_state():
+    """{repo: (HEAD, git status --porcelain)} of this repo and the align_snakefile checkout, if set."""
+    repos = [workflow.basedir]
+    if config.get("align_snakefile"):
+        repos.append(os.path.dirname(os.path.abspath(config["align_snakefile"])))
+    return {repo: (_git(repo, "rev-parse", "HEAD"), _git(repo, "status", "--porcelain")) for repo in repos}
+
+
+_RECORD = {}
+# read at parse time: the SLURM executor removes SLURM_* from the driver's environment before onstart
+_SLURM_JOB_ID = os.environ.get("SLURM_JOB_ID")
+
+
+onstart:
+    state = _tree_state()
+    changed = [f"{repo}:\n{status}" for repo, (head, status) in state.items() if status]
+    if changed:
+        raise WorkflowError("uncommitted changes, a run starts only from a commit:\n" + "\n".join(changed))
+    start = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    record = f"{RESULTS_DIR}/config/{start}"
+    os.makedirs(record)
+    with open(f"{record}/config.yaml", "w") as f:
+        yaml.safe_dump(dict(config), f, sort_keys=False)
+    shutil.copy(config["samples"], f"{record}/samples.csv")
+    heads = [head for head, status in state.values()]
+    version = {"commit": heads[0], "align_commit": ALIGN_COMMIT}
+    if config.get("align_snakefile"):
+        version.update(align_snakefile=config["align_snakefile"], align_snakefile_commit=heads[1])
+    version.update(snakemake=SNAKEMAKE_VERSION, command=shlex.join(sys.argv), host=socket.gethostname(),
+                   slurm_job_id=_SLURM_JOB_ID, start=start)
+    with open(f"{record}/version.yaml", "w") as f:
+        yaml.safe_dump(version, f, sort_keys=False)
+    _RECORD.update(dir=record, state=state)
+
+
+def _finish(result, log):
+    """status (+ a warning if the code changed during the run) and the driver log."""
+    if not _RECORD:
+        return
+    lines = [f"{result} {datetime.datetime.now():%Y-%m-%d_%H%M%S}"]
+    if _tree_state() != _RECORD["state"]:
+        lines.append("warning: HEAD or the working tree changed during the run; jobs may have read other code")
+    with open(f"{_RECORD['dir']}/status", "w") as f:
+        f.write("\n".join(lines) + "\n")
+    for path in log:
+        shutil.copy(path, f"{_RECORD['dir']}/snakemake.log")
+
+
+onsuccess:
+    _finish("success", log)
+
+
+onerror:
+    _finish("error", log)

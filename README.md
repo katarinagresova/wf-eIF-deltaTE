@@ -254,14 +254,14 @@ condition and assay); put the real sheet in `config/local/samples.csv` (Setup).
   `resources/contaminants_built.fa`, fetched from GitHub at the pinned commit.
   `align: contaminants_fa: <fasta>` replaces it; to rebuild it from public sources, run its
   `build_contaminants` rule (needs internet access), e.g.
-  `./snakemake.sh results/align/reference/contaminants_built.fa`.
+  `./snakemake.sh runs/<run_id>/results/align/reference/contaminants_built.fa --config run_id=<run_id>`.
 - `align_snakefile: <checkout>/workflow/Snakefile` imports a local wf-riboseq-align checkout
   instead of the pinned commit.
-- Another dataset, with its own sample sheet and results: a config with the keys that differ
-  (`samples`, `RESULTS_DIR`, `LOG_DIR`, e.g. `results_<dataset>` / `logs_<dataset>`, and e.g.
-  `align: adapter`, `randomer_5p`, `randomer_3p` for another library kit), passed in `RUN_CONFIG`:
-  the drivers layer it after `config/local/config.yaml`, e.g.
-  `RUN_CONFIG=config/local/<dataset>/config.yaml ./snakemake.sh -n`.
+- Another dataset, with its own sample sheet: a config with the keys that differ (`samples`, and
+  e.g. `align: adapter`, `randomer_5p`, `randomer_3p` for another library kit), passed in
+  `RUN_CONFIG`: the drivers layer it after `config/local/config.yaml`. Give its run an id that
+  names it (Runs, below), e.g.
+  `RUN_CONFIG=config/local/<dataset>/config.yaml ./snakemake.sh -n --config run_id=<dataset>_<date>`.
 
 ## Running
 
@@ -273,6 +273,32 @@ every rule runs in its own conda env.
 ./snakemake.sh           # local run (workflow/profiles/default)
 sbatch slurm_job.sh      # one SLURM job per rule (workflow/profiles/slurm)
 ```
+
+Targets go before `--config`, e.g. `./snakemake.sh -n <target> --config 'timepoints=[4h,8h]'`.
+
+### Runs
+
+Each run writes into its own folder, `runs/<run_id>/`: `results/` (the outputs; `results/` in this
+README is `runs/<run_id>/results/`) and `logs/` (the rule logs). The driver logs of `slurm_job.sh`
+stay in `logs/slurm_<jobid>.{out,err}`.
+
+- New run: `snakemake.sh` and `slurm_job.sh` set the run id to the start time,
+  `YYYY-MM-DD_HHMMSS`, and print it first (`run_id: <id>`).
+- Own run id: `--config run_id=<id>` (letters, digits, `.`, `_`, `-`), in the same `--config` as
+  any other value (a second `--config` replaces the first), e.g.
+  `sbatch slurm_job.sh --config run_id=<id> 'timepoints=[4h,8h]'`. A bare `snakemake` call must
+  give it.
+- Continued run: the id of an existing run. Snakemake makes only what is missing or out of date
+  there, e.g. after a failed driver. Do not continue a run that other projects read: start a new
+  one.
+- A run starts only from a commit: if `git status --porcelain` lists anything (in this repo, or in
+  the `align_snakefile` checkout), the run stops before its first job. A dry run is not checked.
+- Each driver that starts jobs writes a record in `runs/<run_id>/results/config/<start>/`:
+  `config.yaml` (the merged config: `config/config.yaml`, `config/local/config.yaml`,
+  `RUN_CONFIG`, `--config`), `samples.csv`, `version.yaml` (the commit, the wf-riboseq-align
+  commit, the snakemake version, the command, host, SLURM job id and start time), and at the end
+  `status` (`success` or `error` and the time, with a warning if the commit or the working tree
+  changed during the run) and the driver's `snakemake.log`. No `status`: the driver was stopped.
 
 ## License
 
