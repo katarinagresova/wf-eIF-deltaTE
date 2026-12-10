@@ -194,6 +194,10 @@ independent filtering is tuned for hits at padj < 0.05 (`results(alpha = 0.05)`;
 | `deseq_res_diffribo_{yeastnorm,autonorm}` | Ribo-seq alone (log2FC_RPF) |
 | `deseq_res_difftotal_autonorm` | RNA-seq alone (log2FC_RNA) |
 
+An experiment without RNA-seq but with both conditions in the Ribo-seq gets the Ribo-seq model
+alone (`deseq_res_diffribo_{yeastnorm,autonorm}`, same place, same model), fitted on every CDS
+ribokit counted: with no RNA-seq there is no expression filter. It is not in the master table.
+
 ## Master table
 
 `workflow/rules/master.smk` -> `results/master/eif-master.{norm}.csv`, one table per Ribo-seq

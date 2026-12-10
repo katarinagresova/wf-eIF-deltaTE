@@ -4,10 +4,11 @@ The Ribo-seq and RNA-seq libraries as two transcript x library matrices, Ribo-se
 (type "salmon", txOut, countsFromAbundance "no") would give them: counts = NumReads, length = EffectiveLength. The rows
 are the RNA-seq quants' transcripts (every RNA-seq quant has the same), sorted by Name; a transcript the Ribo-seq quants
 lack (no CDS: the Ribo-seq is counted on CDSs) is NA in their columns, and a missing NumReads counts 0. Per Ribo-seq
-library its spike-in reads.
+library its spike-in reads. Without RNA-seq libraries (a Ribo-seq-only experiment) the rows are the Ribo-seq quants'
+transcripts.
 
 Usage: deltate_inputs.py <dir> --ribo <sample> <condition> <human quant> <spike-in quant> ...
-                               --rna <sample> <condition> <quant> ...
+                               [--rna <sample> <condition> <quant> ...]
   human quant, spike-in quant  ribokit's quants (Name, Length, EffectiveLength, ritpm, NumReads)
   quant                        salmon's quant.sf
 Writes into <dir>:
@@ -25,7 +26,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("dir")
 parser.add_argument("--ribo", nargs=4, action="append", required=True,
                     metavar=("SAMPLE", "CONDITION", "HUMAN_QUANT", "SPIKE_IN_QUANT"))
-parser.add_argument("--rna", nargs=3, action="append", required=True, metavar=("SAMPLE", "CONDITION", "QUANT"))
+parser.add_argument("--rna", nargs=3, action="append", default=[], metavar=("SAMPLE", "CONDITION", "QUANT"))
 
 
 def read_quant(path):
@@ -40,7 +41,7 @@ def main():
     rna = {s: read_quant(path) for s, _, path in args.rna}
     assert len(ribo) == len(args.ribo) and len(rna) == len(args.rna) and not set(ribo) & set(rna), "duplicate sample"
 
-    names = sorted(next(iter(rna.values())).index)
+    names = sorted(next(iter((rna or ribo).values())).index)
     for s, q in rna.items():
         assert set(q.index) == set(names), f"{s}: other transcripts than {args.rna[0][0]}"
     for s, q in ribo.items():

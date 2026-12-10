@@ -15,6 +15,7 @@
 # The Ribo-seq is counted on CDSs (a transcript without one is NA in its columns): the deltaTE and Ribo-seq models are
 # fitted on the transcripts with a CDS, the RNA-seq model and size factors on every transcript.
 # results() tunes its independent filtering to alpha = 0.05, the padj cutoff of a hit (DESeq2's default: 0.1).
+# An experiment without RNA-seq libraries (Ribo-seq only) gets the two Ribo-seq models only, on every row (all CDSs).
 # Rscript deseq2.R <dir> <reference> <treatment>
 # Reads <dir>/{sampleTable,counts,length,spike_in_reads}.tsv; writes <dir>/deseq_res_<model>.tsv and
 # <dir>/plots/MAplot_diff_{deltaTE,ribo,total}_<norm>.pdf.
@@ -64,24 +65,27 @@ save <- function(res, model, plot) {
 }
 dir.create(file.path(dir, "plots"), showWarnings = FALSE)
 
-sf_total <- estimateSizeFactorsForMatrix(counts[, total] / centre(lengths[, total]))
 sf_ribo <- list(yeastnorm = setNames(spike_in$reads / exp(mean(log(spike_in$reads))), spike_in$sampleName),
                 autonorm = estimateSizeFactorsForMatrix(counts[cds, ribo] / centre(lengths[cds, ribo])))
-print(list(total = sf_total, ribo = sf_ribo))
 
-te <- dataset(cds, samples$sampleName, ~ condition + assay + condition:assay)
-te_coef <- make.names(paste0("condition", conditions[2], ":assayribo"))
-for (norm in names(sf_ribo)) {
-  sf <- c(sf_ribo[[norm]], sf_total)
-  stopifnot(identical(names(sf), colnames(te)))
-  nf <- cbind(matrix(1, sum(cds), length(ribo), dimnames = list(rownames(counts)[cds], ribo)),
-              centre(lengths[cds, total]))
-  normalizationFactors(te) <- sweep(nf[, colnames(te)], 2, sf, "*")
-  save(results(DESeq(te), name = te_coef, alpha = alpha), paste0("deltaTE_", norm), paste0("deltaTE_", norm))
-}
+if (length(total)) {  # the models with the RNA-seq: deltaTE_<norm>, difftotal_autonorm
+  sf_total <- estimateSizeFactorsForMatrix(counts[, total] / centre(lengths[, total]))
+  print(list(total = sf_total, ribo = sf_ribo))
 
-save(results(DESeq(dataset(rownames(counts), total, ~ condition)), alpha = alpha),
-     "difftotal_autonorm", "total_autonorm")
+  te <- dataset(cds, samples$sampleName, ~ condition + assay + condition:assay)
+  te_coef <- make.names(paste0("condition", conditions[2], ":assayribo"))
+  for (norm in names(sf_ribo)) {
+    sf <- c(sf_ribo[[norm]], sf_total)
+    stopifnot(identical(names(sf), colnames(te)))
+    nf <- cbind(matrix(1, sum(cds), length(ribo), dimnames = list(rownames(counts)[cds], ribo)),
+                centre(lengths[cds, total]))
+    normalizationFactors(te) <- sweep(nf[, colnames(te)], 2, sf, "*")
+    save(results(DESeq(te), name = te_coef, alpha = alpha), paste0("deltaTE_", norm), paste0("deltaTE_", norm))
+  }
+
+  save(results(DESeq(dataset(rownames(counts), total, ~ condition)), alpha = alpha),
+       "difftotal_autonorm", "total_autonorm")
+} else print(list(ribo = sf_ribo))
 save(results(DESeq(dataset(cds, ribo, ~ condition)), alpha = alpha), "diffribo_autonorm", "ribo_autonorm")
 ribo_yeast <- dataset(cds, ribo, ~ condition)
 sizeFactors(ribo_yeast) <- sf_ribo$yeastnorm

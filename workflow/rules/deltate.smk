@@ -13,6 +13,9 @@
 #   plots/MAplot_diff_*.pdf      diffribo_<norm>, difftotal_autonorm
 # <norm>: yeastnorm, the Ribo-seq size factors from the spike-in; autonorm,
 # estimated within the Ribo-seq libraries (RNA-seq: autonorm only).
+# A Ribo-seq-only experiment with both conditions (DIFFRIBO_EXPERIMENTS) gets
+# the Ribo-seq model alone, diffribo_<norm>, from the same scripts, on every CDS
+# ribokit counted (no RNA-seq, so no expression filter).
 
 # [reference, treatment]
 DELTATE_CONDITIONS = [config["conditions"]["reference"], config["conditions"]["treatment"]]
@@ -37,6 +40,11 @@ def _deltate_experiments(samples):
 DELTATE_EXPERIMENTS = _deltate_experiments(SAMPLES)
 # the deltaTE rules' {exp} constraint
 DELTATE_RE = "|".join(map(re.escape, DELTATE_EXPERIMENTS))
+# the experiments run without RNA-seq but with both conditions in the Ribo-seq:
+# the Ribo-seq model alone (diffribo_deseq2); not in the master table
+DIFFRIBO_EXPERIMENTS = [exp for exp in EXPERIMENT_NAMES if exp not in RNA_EXPERIMENTS
+                        and set(SAMPLES.loc[samples_of(exp, "ribo"), "condition"]) == set(DELTATE_CONDITIONS)]
+DIFFRIBO_RE = "|".join(map(re.escape, DIFFRIBO_EXPERIMENTS))
 
 
 DELTATE_DIR = f"{RESULTS_DIR}/deltaTE"
@@ -46,6 +54,7 @@ DELTATE_LOG = f"{LOG_DIR}/deltaTE/{{exp}}"
 DELTATE_MODELS = {"deltaTE_yeastnorm": "deltaTE_yeastnorm", "deltaTE_autonorm": "deltaTE_autonorm",
                   "diffribo_yeastnorm": "ribo_yeastnorm", "diffribo_autonorm": "ribo_autonorm",
                   "difftotal_autonorm": "total_autonorm"}
+DIFFRIBO_MODELS = ["diffribo_yeastnorm", "diffribo_autonorm"]
 
 
 def deltate_quants(path, read_type, **wildcards):
@@ -72,7 +81,7 @@ rule deltate_inputs:
     output:
         [f"{DELTATE_OUT}/{x}.tsv" for x in ("sampleTable", "counts", "length", "spike_in_reads")],
     wildcard_constraints:
-        exp=DELTATE_RE,
+        exp="|".join(map(re.escape, DELTATE_EXPERIMENTS + DIFFRIBO_EXPERIMENTS)),
     params:
         dir=DELTATE_OUT,
         libraries=deltate_libraries,
@@ -93,6 +102,27 @@ rule deltate_deseq2:
         plots=[f"{DELTATE_OUT}/plots/MAplot_diff_{plot}.pdf" for plot in DELTATE_MODELS.values()],
     wildcard_constraints:
         exp=DELTATE_RE,
+    params:
+        dir=DELTATE_OUT,
+        conditions=" ".join(DELTATE_CONDITIONS),
+    log:
+        f"{DELTATE_LOG}.deseq2.log",
+    conda:
+        "../envs/deseq2.yaml"
+    shell:
+        "Rscript --no-environ {input.script} {params.dir} {params.conditions} > {log} 2>&1"
+
+
+# deseq2.R on a Ribo-seq-only experiment: the Ribo-seq models only
+rule diffribo_deseq2:
+    input:
+        tables=rules.deltate_inputs.output,
+        script=workflow.source_path("../scripts/deseq2.R"),
+    output:
+        results=[f"{DELTATE_OUT}/deseq_res_{model}.tsv" for model in DIFFRIBO_MODELS],
+        plots=[f"{DELTATE_OUT}/plots/MAplot_diff_{DELTATE_MODELS[model]}.pdf" for model in DIFFRIBO_MODELS],
+    wildcard_constraints:
+        exp=DIFFRIBO_RE,
     params:
         dir=DELTATE_OUT,
         conditions=" ".join(DELTATE_CONDITIONS),
