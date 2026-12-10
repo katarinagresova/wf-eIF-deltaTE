@@ -1,15 +1,17 @@
-"""The Ribo-seq QC panel of one experiment: three plots in a row, from ribokit's
+"""The Ribo-seq QC panel of one experiment: three plots in a row, from pitstop's
 <sample>.human.qc.tsv (length, region, phase, reads), a line or dot per library,
 coloured by condition or by region / frame:
 
   1. footprint length distribution: % of a library's reads per read length
-  2. P-site region (leader, CDS, trailer): % of a library's reads of that read
+  2. P-site region (5UTR, CDS, 3UTR): % of a library's reads of that read
      length, per read length
   3. 5' end phase in the CDS (0, 1, 2): % of a library's reads of that read
      length, per read length
 
-The read lengths shown are the window [lo, hi] (config read_lengths), the one
-ribokit counts; reads outside it (and without a CDS) have no region.
+The read lengths shown are the window [lo, hi] (config qc_read_lengths, the
+lengths pitstop gives offsets; it counts only config read_lengths); reads
+outside it (and without a CDS) have no region. A region name not in
+REGION_COLORS is an error, so that a renamed region cannot vanish from the plot.
 
 Also writes the figure as a PNG next to the PDF (<out>.png).
 
@@ -27,7 +29,7 @@ import pandas as pd
 from matplotlib.ticker import MaxNLocator
 
 CONDITION_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
-REGION_COLORS = {"leader": "#e08a2c", "CDS": "#2a6fb0", "trailer": "#8a5fa8"}
+REGION_COLORS = {"5UTR": "#e08a2c", "CDS": "#2a6fb0", "3UTR": "#8a5fa8"}
 PHASE_COLORS = {0: "#deec3b", 1: "#44eaa8", 2: "#7363cc"}
 MUTED, GRID = "#52514e", "#e6e6e3"
 
@@ -40,6 +42,9 @@ def read_libraries(libs, lo, hi):
         table["sample"], table["condition"] = sample, condition
         tables.append(table)
     qc = pd.concat(tables, ignore_index=True)
+    unknown = set(qc["region"].dropna()) - set(REGION_COLORS)
+    if unknown:
+        raise ValueError(f"qc.tsv region names not in REGION_COLORS: {sorted(unknown)}")
     return qc[qc["length"].between(lo, hi)]
 
 

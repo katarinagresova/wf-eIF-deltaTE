@@ -1,10 +1,11 @@
-# The Ribo-seq QC panel, per experiment: from ribokit.smk's <sample>.human.qc.tsv
+# The Ribo-seq QC panel, per experiment: from pitstop.smk's <sample>.human.qc.tsv
 # (reads per read length, P-site region and 5' end phase), the footprint length
 # distribution, the P-site region and the 5' end phase in the CDS, per read
-# length, in the config read_lengths window. In results/rpf_qc/<exp>/:
+# length, in the config qc_read_lengths window (wider than the counted
+# read_lengths). In results/rpf_qc/<exp>/:
 #   <exp>_rpf_qc.{pdf,png}  the three plots in a row, a line or dot per library
-# The spike-in QC, all Ribo-seq libraries of the run in one, from ribokit.smk's
-# <sample>.{human,yeast}.stats.tsv: per library the footprints ribokit counted
+# The spike-in QC, all Ribo-seq libraries of the run in one, from pitstop.smk's
+# <sample>.{human,yeast}.stats.tsv: per library the footprints pitstop counted
 # (reads_assigned), human and spike-in, and the spike-in % of their sum. In
 # results/rpf_qc/:
 #   spike_in.tsv         experiment, sample, condition, rep, human, spike_in, spike_in_percent
@@ -16,8 +17,8 @@ RPF_QC_LOG = f"{LOG_DIR}/rpf_qc/{{exp}}"
 
 
 def rpf_qc_tables(wc):
-    """An experiment's ribokit qc tables, in samples.csv's order."""
-    return expand(f"{RIBOKIT_OUT}.human.qc.tsv", exp=wc.exp, sample=samples_of(wc.exp, "ribo"))
+    """An experiment's pitstop qc tables, in samples.csv's order."""
+    return expand(f"{PITSTOP_OUT}.human.qc.tsv", exp=wc.exp, sample=samples_of(wc.exp, "ribo"))
 
 
 def rpf_qc_libraries(wc, input):
@@ -36,8 +37,8 @@ rule rpf_qc_plot:
     wildcard_constraints:
         exp=EXPERIMENT_RE,
     params:
-        lo=config["read_lengths"][0],
-        hi=config["read_lengths"][1],
+        lo=config["qc_read_lengths"][0],
+        hi=config["qc_read_lengths"][1],
         libraries=rpf_qc_libraries,
     log:
         f"{RPF_QC_LOG}.log",
@@ -56,8 +57,8 @@ def spike_in_libraries(wc, input):
 
 rule spike_in_qc_plot:
     input:
-        human=[f"{RIBOKIT_DIR}/{exp}/{s}.human.stats.tsv" for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")],
-        spike_in=[f"{RIBOKIT_DIR}/{exp}/{s}.yeast.stats.tsv" for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")],
+        human=[f"{PITSTOP_DIR}/{exp}/{s}.human.stats.tsv" for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")],
+        spike_in=[f"{PITSTOP_DIR}/{exp}/{s}.yeast.stats.tsv" for exp in EXPERIMENT_NAMES for s in samples_of(exp, "ribo")],
         script=workflow.source_path("../scripts/plot_spike_in.py"),
     output:
         tsv=f"{RPF_QC_DIR}/spike_in.tsv",

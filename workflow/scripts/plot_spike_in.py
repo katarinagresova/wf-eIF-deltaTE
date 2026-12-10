@@ -1,4 +1,4 @@
-"""The spike-in QC of the Ribo-seq libraries: per library the footprints ribokit
+"""The spike-in QC of the Ribo-seq libraries: per library the footprints pitstop
 counted (stats.tsv `reads_assigned`: reads in the read length window assigned
 to a CDS), human and spike-in, and the spike-in % of their sum. The spike-in
 footprints are those the yeastnorm size factors come from.

@@ -9,7 +9,7 @@ transcripts.
 
 Usage: deltate_inputs.py <dir> --ribo <sample> <condition> <human quant> <spike-in quant> ...
                                [--rna <sample> <condition> <quant> ...]
-  human quant, spike-in quant  ribokit's quants (Name, Length, EffectiveLength, ritpm, NumReads)
+  human quant, spike-in quant  pitstop's quants (Name, Length, EffectiveLength, ritpm, NumReads)
   quant                        salmon's quant.sf
 Writes into <dir>:
   sampleTable.tsv             sampleName, assay (ribo / total), condition

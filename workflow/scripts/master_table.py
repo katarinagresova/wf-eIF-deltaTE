@@ -11,7 +11,7 @@ Usage: master_table.py <gtf> <out.csv> --conditions <reference> <treatment>
                                        --experiment <name> <TE.tsv> <RPF.tsv> <RNA.tsv> ...
                                        --library <experiment> <read_type> <condition> <rep> <quant> ...
 --experiment: per experiment its deseq_res_{deltaTE_<norm>,diffribo_<norm>,difftotal_autonorm}.tsv, written in the
-order given. --library: per library samples.csv's read_type (ribo: ribokit's human quant; rna: salmon's quant.sf),
+order given. --library: per library samples.csv's read_type (ribo: pitstop's human quant; rna: salmon's quant.sf),
 condition and rep. The library columns are sorted by condition (reference first), read_type, rep (ribo reference, RNA
 reference, ribo treatment, RNA treatment); log2TE pairs ribo and RNA by condition and rep, its columns sorted by rep,
 then condition.

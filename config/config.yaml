@@ -28,7 +28,7 @@ conditions:
 # The raw (pre-collapse) HCT116 transcriptome + the external short-read TPM
 # reference (workflow/rules/collapse_transcriptome.smk): our own CDS-based
 # collapse of these is what align.smk passes on as human_transcriptome_fa
-# below, and what rnaseq.smk and ribokit.smk use, not these paths themselves.
+# below, and what rnaseq.smk and pitstop.smk use, not these paths themselves.
 collapse_transcriptome:
   raw_fa: "/path/to/raw_human_transcriptome.fa"
   raw_gtf: "/path/to/raw_human_transcriptome.gtf"
@@ -82,7 +82,7 @@ rnaseq_trim:
 # The RNA-seq expression filter (workflow/rules/rnaseq.smk), per experiment: a
 # transcript is kept if salmon's TPM >= min_tpm in >= min_samples of the
 # experiment's RNA-seq libraries, else blacklisted. The blacklist is applied
-# when counting (ribokit's GTF, the RNA-seq quants), not to the alignment.
+# when counting (pitstop's GTF, the RNA-seq quants), not to the alignment.
 autofilter:
   min_tpm: 0.01
   min_samples: 2
@@ -99,9 +99,9 @@ autofilter:
 # (or spike-in), strictly better than to a contaminant; a tie is dropped.
 
 # The human genome fasta: salmon's decoys (workflow/rules/rnaseq.smk) and
-# ribokit's fasta for the human transcriptome GTF (ribokit reads the
+# pitstop's fasta for the human transcriptome GTF (pitstop reads the
 # RNA-seq-filtered GTF rnaseq.smk builds per experiment). The spike-in (yeast)
-# genome fasta and GTF: ribokit (workflow/rules/ribokit.smk).
+# genome fasta and GTF: pitstop (workflow/rules/pitstop.smk).
 references:
   human_genome_fa: "/path/to/human_genome.fa"
   yeast_genome_fa: "/path/to/yeast_genome.fa"
@@ -109,10 +109,17 @@ references:
 
 # Ribo-seq read lengths counted, [lo, hi] nt, the same window in every library:
 # a window chosen per library can drop a length class at its edge in some
-# libraries only, and the spike-in size factors move with it. 24-30 nt was
-# chosen for our libraries from their read length distributions; check it
-# for other data (ribokit's qc.tsv, the rpf_qc plots).
-read_lengths: [24, 30]
+# libraries only, and the spike-in size factors move with it. 28-30 nt was
+# chosen for our libraries with the collaborators from the rpf_qc plots
+# (24-30 until 2026-12-10); check it for other data (pitstop's qc.tsv, the
+# rpf_qc plots).
+read_lengths: [28, 30]
+
+# Ribo-seq read lengths of the QC, [lo, hi] nt; must contain read_lengths.
+# pitstop gives these lengths P-site offsets and a qc.tsv region too, but
+# counts only read_lengths (no count changes with this window); the rpf_qc
+# plots show these lengths.
+qc_read_lengths: [24, 32]
 
 # RNA-seq library correction (workflow/rules/rna_correction.smk). Within each
 # condition, each library's log2 CPM deviation from the mean of its replicates

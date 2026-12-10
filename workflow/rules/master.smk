@@ -26,7 +26,7 @@ def master_tables(exp, norm):
 
 def master_libraries(exp):
     """Per library of the experiment: read_type, condition, rep (samples.csv) and its quant."""
-    quants = [(s, RIBOKIT_QUANT.format(exp=exp, sample=s, species="human")) for s in samples_of(exp, "ribo")]
+    quants = [(s, PITSTOP_QUANT.format(exp=exp, sample=s, species="human")) for s in samples_of(exp, "ribo")]
     quants += [(s, RNA_CORRECTION_QUANT.format(exp=exp, sample=s)) for s in samples_of(exp, "rna")]
     return [(SAMPLES.at[s, "read_type"], SAMPLES.at[s, "condition"], SAMPLES.at[s, "rep"], q) for s, q in quants]
 

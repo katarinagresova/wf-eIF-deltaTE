@@ -2,7 +2,7 @@
 # Ribo-seq and RNA-seq libraries together, the change in translational
 # efficiency being the interaction of condition (config conditions: reference
 # -> treatment) and assay (RNA-seq -> Ribo-seq); each assay is also fitted
-# alone. Inputs: ribokit.smk's quants (RIBOKIT_QUANT: human for the model,
+# alone. Inputs: pitstop.smk's quants (PITSTOP_QUANT: human for the model,
 # yeast for the spike-in size factors) and rna_correction.smk's
 # (RNA_CORRECTION_QUANT). Each library's assay and condition come from
 # samples.csv. In results/deltaTE/<exp>/:
@@ -15,7 +15,7 @@
 # estimated within the Ribo-seq libraries (RNA-seq: autonorm only).
 # A Ribo-seq-only experiment with both conditions (DIFFRIBO_EXPERIMENTS) gets
 # the Ribo-seq model alone, diffribo_<norm>, from the same scripts, on every CDS
-# ribokit counted (no RNA-seq, so no expression filter).
+# pitstop counted (no RNA-seq, so no expression filter).
 
 # [reference, treatment]
 DELTATE_CONDITIONS = [config["conditions"]["reference"], config["conditions"]["treatment"]]
@@ -74,8 +74,8 @@ def deltate_libraries(wc, input):
 
 rule deltate_inputs:
     input:
-        human=deltate_quants(RIBOKIT_QUANT, "ribo", species="human"),
-        yeast=deltate_quants(RIBOKIT_QUANT, "ribo", species="yeast"),
+        human=deltate_quants(PITSTOP_QUANT, "ribo", species="human"),
+        yeast=deltate_quants(PITSTOP_QUANT, "ribo", species="yeast"),
         rna=deltate_quants(RNA_CORRECTION_QUANT, "rna"),
         script=workflow.source_path("../scripts/deltate_inputs.py"),
     output:

@@ -7,7 +7,7 @@ which their size factors can be taken.
 
 Ribo-seq fastq -> [wf-riboseq-align](https://github.com/katarinagresova/wf-riboseq-align)
 (trimming, contaminant filter, bowtie, UMI deduplication), imported as a Snakemake module ->
-[ribokit](https://github.com/katarinagresova/ribokit) (Ribo-seq reads per CDS); RNA-seq fastq ->
+[pitstop](https://github.com/katarinagresova/pitstop) (Ribo-seq reads per CDS); RNA-seq fastq ->
 adapter trimming -> salmon -> expression filter -> RNA-seq library correction; both -> DESeq2 deltaTE model ->
 master table. Both assays are counted on the same transcriptome, collapsed by coding sequence.
 
@@ -25,7 +25,7 @@ flowchart TD
     salmon["<b>RNA-seq quantification</b><br>cutadapt_rna, salmon_gentrome,<br>salmon_index, salmon_quant"]
     filter["<b>Expression filter</b><br>filter_rnaseq,<br>filter_gtf, filter_quant"]
     corr["<b>RNA-seq library<br>correction</b><br>rna_correction_*"]
-    ribokit["<b>Ribo-seq counts</b><br>ribokit_human_morfs,<br>ribokit_yeast_morfs"]
+    pitstop["<b>Ribo-seq counts</b><br>pitstop_human_morfs,<br>pitstop_yeast_morfs"]
     deltate["<b>deltaTE</b><br>deltate_inputs,<br>deltate_deseq2"]
     master["<b>Master table</b><br>master_table,<br>master_table_filtered"]
 
@@ -37,21 +37,21 @@ flowchart TD
     ribo ---> align
     collapse -->|"collapsed fa"| align
     spike ---> align
-    align --->|"human, spike-in<br>BAMs"| ribokit
-    spike ----> ribokit
+    align --->|"human, spike-in<br>BAMs"| pitstop
+    spike ----> pitstop
     collapse -->|"collapsed fa"| salmon
     genome ---> salmon
     rna ---> salmon
     salmon -->|"quant.sf"| filter
     collapse --->|"collapsed GTF"| filter
-    filter -->|"filtered GTF"| ribokit
-    genome ----> ribokit
+    filter -->|"filtered GTF"| pitstop
+    genome ----> pitstop
     filter -->|"filtered quants"| corr
-    ribokit -->|"CDS counts,<br>human + spike-in"| deltate
+    pitstop -->|"CDS counts,<br>human + spike-in"| deltate
     corr -->|"RNA quants"| deltate
     deltate --> deseq
     deltate -->|"DESeq2 tables"| master
-    ribokit --->|"ritpm"| master
+    pitstop --->|"ritpm"| master
     corr --->|"TPM"| master
     master --> mastercsv
 
@@ -66,7 +66,7 @@ flowchart TD
     class rna rnaInput
     class spike,raw_tx,genome helper
     class collapse refStep
-    class align,ribokit riboStep
+    class align,pitstop riboStep
     class salmon,filter,corr rnaStep
     class deltate,master,deseq,mastercsv bothStep
     linkStyle 1,4,14,18 stroke:#1f78b4,stroke-width:2.5px
@@ -129,7 +129,7 @@ once, in `results/align/`.
   sides of the expression filter's threshold); `-p 1` does not make it deterministic either.
 - The expression filter (config `autofilter`): a transcript is kept if its TPM is at least
   `min_tpm` in at least `min_samples` of the experiment's RNA-seq libraries, else blacklisted.
-  The blacklist applies to what is counted, not to the Ribo-seq alignment: ribokit counts on the
+  The blacklist applies to what is counted, not to the Ribo-seq alignment: pitstop counts on the
   collapsed GTF minus the blacklist, and the RNA-seq library correction, then DESeq2, read
   `quant.rnaseq_filtered.sf`: salmon's `quant.sf` minus the blacklisted rows, sorted by name, the
   values as salmon wrote them (TPM is not renormalised).
@@ -153,22 +153,24 @@ the most variable fit has an SD above `max_sd`, that library is divided by its f
 others are refitted (config `rna_correction`). `results/rna_correction/<experiment>/` holds
 every library's quant (corrected or copied as is), `scan.tsv` (every fit) and `factors.tsv`.
 
-## Ribo-seq quantification: ribokit
+## Ribo-seq quantification: pitstop
 
-`workflow/rules/ribokit.smk`, per Ribo-seq library: ribokit estimates the P-site offsets from
+`workflow/rules/pitstop.smk`, per Ribo-seq library: pitstop estimates the P-site offsets from
 the reads on the human transcripts and counts the reads per CDS, human and spike-in (with the
-human offsets). Only reads of config `read_lengths` count, the same window in every library.
+human offsets). Only reads of config `read_lengths` count, the same window in every library;
+the reads of config `qc_read_lengths` (a wider window, for the QC plots) get offsets and a
+`qc.tsv` P-site region too, but are not counted.
 Reads compatible with several CDSs are split by an EM that starts deterministically and fails if
-it does not converge. `results/ribokit/<experiment>/` holds
+it does not converge. `results/pitstop/<experiment>/` holds
 `<sample>.{human,yeast}.{quant,offsets,ties,stats,psites,qc}.tsv` (`psites.tsv`: one row per
 alignment assigned to a CDS, its P-site position; `qc.tsv`: every read once, per read length,
-P-site region and 5' end phase in the CDS, for QC plots). ribokit is installed from GitHub at the
-commit pinned in `workflow/envs/ribokit.yaml`.
+P-site region and 5' end phase in the CDS, for QC plots). pitstop is installed from GitHub at the
+commit pinned in `workflow/envs/pitstop.yaml`.
 
 `workflow/rules/rpf_qc.smk` plots the Ribo-seq QC: per experiment
 `results/rpf_qc/<experiment>/<experiment>_rpf_qc.{pdf,png}` (footprint lengths, P-site region and
-5' end phase, from `qc.tsv`), and for all libraries of the run `results/rpf_qc/spike_in.{tsv,pdf,png}`:
-per library the human and spike-in footprints ribokit counted (`stats.tsv` `reads_assigned`, the
+5' end phase, from `qc.tsv`, over config `qc_read_lengths`), and for all libraries of the run `results/rpf_qc/spike_in.{tsv,pdf,png}`:
+per library the human and spike-in footprints pitstop counted (`stats.tsv` `reads_assigned`, the
 reads the size factors of `yeastnorm` come from) and the spike-in % of their sum.
 
 ## deltaTE: DESeq2
@@ -181,7 +183,7 @@ reference (config `conditions`). The Ribo-seq size factors come from the spike-i
 or are estimated within the libraries (`autonorm`). The RNA-seq size factors go into the model
 together with salmon's effective transcript lengths, as normalization factors; the Ribo-seq ones
 alone (the Ribo-seq is counted on the CDS, whose length is the same in every Ribo-seq library).
-Each assay is also fitted alone. ribokit counts
+Each assay is also fitted alone. pitstop counts
 the Ribo-seq on CDSs, so the deltaTE and Ribo-seq models are fitted on the transcripts with a
 CDS; the RNA-seq model and the RNA-seq size factors on every transcript. DESeq2's
 independent filtering is tuned for hits at padj < 0.05 (`results(alpha = 0.05)`; its default is
@@ -196,7 +198,7 @@ independent filtering is tuned for hits at padj < 0.05 (`results(alpha = 0.05)`;
 
 An experiment without RNA-seq but with both conditions in the Ribo-seq gets the Ribo-seq model
 alone (`deseq_res_diffribo_{yeastnorm,autonorm}`, same place, same model), fitted on every CDS
-ribokit counted: with no RNA-seq there is no expression filter. It is not in the master table.
+pitstop counted: with no RNA-seq there is no expression filter. It is not in the master table.
 
 ## Master table
 
@@ -204,7 +206,7 @@ ribokit counted: with no RNA-seq there is no expression filter. It is not in the
 normalisation, `yeastnorm` (spike-in) and `autonorm` (estimated within the libraries): all
 experiments run with a deltaTE model, per transcript: log2FC and padj of TE
 (`deltaTE_{norm}`), RPF (`diffribo_{norm}`) and RNA (`difftotal_autonorm` in both; a
-transcript without a CDS has RNA only), the TPM of every library (ribokit's ritpm, salmon's
+transcript without a CDS has RNA only), the TPM of every library (pitstop's ritpm, salmon's
 TPM), log2TE per replicate and the transcript annotation from the GTF. The two tables have the
 same rows and columns; only the TE and RPF columns differ. The experiments are stacked by target
 (the targets in `MASTER_TARGET_ORDER` in master.smk first, any other by name) and timepoint.
@@ -226,9 +228,9 @@ condition and assay); put the real sheet in `config/local/samples.csv` (Setup).
   experiment with both in its Ribo-seq and in its RNA-seq libraries gets the deltaTE model and
   goes into the master table; one without (e.g. a harringtonine experiment with `plusAux`
   libraries only) is aligned and quantified only: up to the RNA-seq library correction and
-  ribokit.
+  pitstop.
 - An experiment without RNA-seq libraries (Ribo-seq only) gets no RNA-seq outputs; with no
-  expression filter, ribokit counts it on the whole collapsed GTF.
+  expression filter, pitstop counts it on the whole collapsed GTF.
 
 ## Setup
 

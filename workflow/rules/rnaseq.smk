@@ -2,7 +2,7 @@
 # (config rnaseq_trim:), salmon on the whole
 # (collapsed) human transcriptome, the genome as decoys, then the expression
 # filter (config autofilter:), whose blacklist is applied to what is counted:
-# the GTF ribokit reads and the quants the RNA-seq library correction reads.
+# the GTF pitstop reads and the quants the RNA-seq library correction reads.
 # The Ribo-seq alignment does not use the blacklist (align.smk aligns to the
 # whole transcriptome); filter_ribo_bam writes a copy of the human BAMs
 # without the blacklisted transcripts, for tools other than this workflow's.
@@ -204,7 +204,7 @@ rule filter_quant:
 
 
 # The Ribo-seq alignments on the same transcripts, for tools other than this
-# workflow's (ribokit quant already drops what is not in RNASEQ_GTF): the human
+# workflow's (pitstop quant already drops what is not in RNASEQ_GTF): the human
 # split BAM minus the blacklisted transcripts (filter_bam.py says what is and
 # is not changed).
 rule filter_ribo_bam:

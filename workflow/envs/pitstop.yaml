@@ -1,0 +1,18 @@
+# pitstop (https://github.com/katarinagresova/pitstop; ribokit before 0.4.0) at a
+# pinned commit, with the dependency versions that commit's environment.yml
+# pins. To update it, change the commit in the URL and copy the pins from its
+# environment.yml.
+name: pitstop
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.14.7
+  - numpy=2.4.6
+  - scipy=1.17.1
+  - pandas=3.0.6
+  - pysam=0.24.1
+  - matplotlib-base=3.11.2
+  - pip=26.2.1
+  - pip:
+      - pitstop @ https://github.com/katarinagresova/pitstop/archive/989a08d378a7c12c81ad5b07d9aa352724669f8c.tar.gz
