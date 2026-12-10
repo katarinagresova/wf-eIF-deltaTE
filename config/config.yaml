@@ -1,147 +1,108 @@
-# wf-eIF-deltaTE configuration. Paths are relative to the repo root (where
-# snakemake is run from). No experiment is hardcoded here: the experiments
-# (samples.csv `experiment`) are derived from config/samples.csv.
-# /path/to/ paths are placeholders: set them here, or in an untracked
-# config/local/config.yaml, which snakemake.sh and slurm_job.sh layer on top.
+# wf-eIF-deltaTE configuration: an example, with /path/to/ placeholders. Put
+# the settings of your own data in an untracked config/local/config.yaml (same
+# keys); snakemake.sh and slurm_job.sh layer it on top of this file. Paths are
+# relative to the repo root.
 
+# The sample sheet; its `experiment` column defines the experiments.
 samples: "config/samples.csv"
-# run_id: not set here. Each run writes into runs/<run_id>/{results,logs}/; the
-# launchers set it to the start time, `--config run_id=<id>` gives one (README.md, Runs).
+# run_id is not set here: the launchers set it to the start time, or pass
+# `--config run_id=<id>`. Each run writes into runs/<run_id>/{results,logs}/.
 
-# Timepoints to analyze. The workflow will run the deltaTE analysis for each
-# timepoint, using the samples in config/samples.csv that match that timepoint.
+# Timepoints to analyze (samples.csv `timepoint`).
 timepoints: [4h]
 
 # The two conditions compared (samples.csv `condition`; no other is allowed).
-# Only an experiment with both in its Ribo-seq and its RNA-seq libraries gets
-# the deltaTE model and a place in the master table; the others are aligned
-# and quantified only. Fold changes are treatment over reference.
+# Only an experiment with both in its Ribo-seq and RNA-seq libraries gets the
+# deltaTE model and the master table. Fold changes are treatment over reference.
 conditions:
   reference: minusAux
   treatment: plusAux
 
-# wf-riboseq-align, imported once for all experiments (see
-# workflow/rules/align.smk) from GitHub at the commit pinned there. To import a
-# local checkout instead:
+# wf-riboseq-align is imported from GitHub at the commit pinned in
+# workflow/rules/align.smk. To use a local checkout instead:
 # align_snakefile: "/path/to/wf-riboseq-align/workflow/Snakefile"
 
-# The raw (pre-collapse) HCT116 transcriptome + the external short-read TPM
-# reference (workflow/rules/collapse_transcriptome.smk): our own CDS-based
-# collapse of these is what align.smk passes on as human_transcriptome_fa
-# below, and what rnaseq.smk and pitstop.smk use, not these paths themselves.
+# The human transcriptome before the CDS-based collapse
+# (workflow/rules/collapse_transcriptome.smk) and a transcript TPM table (it
+# helps choose each group's representative). GENCODE's annotation is read only
+# for its readthrough genes, which are dropped. A CDS with fewer than
+# min_unique_fraction of its k-mers (k = kmer) in no other CDS merges into the
+# CDS it shares most with.
 collapse_transcriptome:
   raw_fa: "/path/to/raw_human_transcriptome.fa"
   raw_gtf: "/path/to/raw_human_transcriptome.gtf"
   tpm_table: "/path/to/transcript_tpm_short_read.csv"
-  # GENCODE's annotation, read only for its readthrough genes (dropped)
   gencode_gtf: "/path/to/gencode.v47.annotation.gtf"
-  # then a CDS of which fewer than min_unique_fraction of the k-mers (k = kmer,
-  # about a footprint) are in no other CDS merges into the CDS it shares most
-  # with (paralogs)
   kmer: 28
   min_unique_fraction: 0.2
 
-# This block is passed as the `align:` module's own config (its own
-# config.yaml shape -- see wf-riboseq-align/config/config.yaml), minus
-# `samples`/`RESULTS_DIR`/`LOG_DIR`, which align.smk sets: samples is the
-# `samples` above (its `experiment` column splits the experiments). It aligns
-# the Ribo-seq only, to the whole (collapsed) transcriptome.
+# The Ribo-seq alignment: the wf-riboseq-align module's own config (its
+# config/config.yaml documents each key). align.smk sets samples,
+# human_transcriptome_fa (the collapsed transcriptome) and the output folders.
+# Set every key the module reads here, also those its schema defaults: schema
+# defaults do not reach SLURM jobs.
 align:
   adapter: "TGGAATTCTCGGGTGCCAAGG"
   minlength: 18
   maxlength: 100
   qualcutoff: 20
-  # the random nt at the 5' end / before the adapter (NEXTflex: 4 + 4). Set
-  # here although the module's schema defaults them: snakemake fills schema
-  # defaults in the driver only, not in a SLURM job (KeyError there)
-  randomer_5p: 4
-  randomer_3p: 4
-  # UMI deduplication (umi_tools dedup --method; the UMI is the two randomers):
-  # unique = reads with the same alignment start, read length and UMI are one
-  # molecule. The module's schema has no default, so it must be set here
-  umi_method: "unique"
-  # human_transcriptome_fa: not set here -- collapse_transcriptome.smk builds
-  # it from collapse_transcriptome: above, passed in by align.smk
+  randomer_5p: 4          # random nt at the 5' end of the insert
+  randomer_3p: 4          # random nt before the adapter
+  umi_method: "unique"    # umi_tools dedup --method
   spike_in_transcriptome_fa: "/path/to/yeast_transcriptome.fa"
   min_spike_in_fraction: 0.01
+  # The contaminant set: by default the one wf-riboseq-align ships (README.md).
+  # contaminants_fa: "/path/to/contaminants.fa"
 
-# RNA-seq adapter trimming (workflow/rules/rnaseq.smk, cutadapt_rna), before
-# salmon: the 3' ends of both mates are quality-trimmed (`qualcutoff`, as the
-# Ribo-seq's) and `adapter` is cut (AGATCGGAAGAGC: the start of both TruSeq
-# adapters) where >= `min_overlap` nt of it match (cutadapt -O): 1 for
-# untrimmed fastqs, as a demultiplexer that trims does; 3 for fastqs it
-# trimmed already, where 1 would cut chance matches again. A pair with a mate
-# shorter than `minlength` after trimming is dropped (35: the shortest read in
-# the fastqs that came trimmed earlier).
+# RNA-seq trimming (cutadapt, before salmon): the 3' ends are quality-trimmed,
+# the adapter is cut where at least min_overlap nt of it match (1 for untrimmed
+# fastqs, 3 for fastqs the demultiplexer trimmed already), and a pair with a
+# mate shorter than minlength is dropped.
 rnaseq_trim:
   adapter: "AGATCGGAAGAGC"
   min_overlap: 1
   minlength: 35
   qualcutoff: 20
 
-# The RNA-seq expression filter (workflow/rules/rnaseq.smk), per experiment: a
-# transcript is kept if salmon's TPM >= min_tpm in >= min_samples of the
-# experiment's RNA-seq libraries, else blacklisted. The blacklist is applied
-# when counting (pitstop's GTF, the RNA-seq quants), not to the alignment.
+# RNA-seq expression filter, per experiment: a transcript is kept if its salmon
+# TPM >= min_tpm in >= min_samples of the RNA-seq libraries. It decides what is
+# counted (pitstop's GTF, DESeq2's rows), not what is aligned.
 autofilter:
   min_tpm: 0.01
   min_samples: 2
 
-# The Ribo-seq contaminant set: by default the one wf-riboseq-align ships
-# (resources/contaminants_built.fa), fetched from GitHub at the commit
-# align.smk pins; `align: contaminants_fa: <fasta>` replaces it. Made by its
-# build_contaminants rule (needs internet access; see README.md):
-# Ensembl 109 human + yeast ncRNA except lncRNA, GtRNAdb hg38 tRNAs, 4 RefSeq
-# rRNAs, and 14 index/marker sequences. wf-riboseq-align aligns each read
-# once (bowtie, forward-strand only) against one combined index of the
-# transcriptome, spike-in and this set, then classifies it by mismatch
-# count: a read is kept only if its best alignment is to the transcriptome
-# (or spike-in), strictly better than to a contaminant; a tie is dropped.
-
-# The human genome fasta: salmon's decoys (workflow/rules/rnaseq.smk) and
-# pitstop's fasta for the human transcriptome GTF (pitstop reads the
-# RNA-seq-filtered GTF rnaseq.smk builds per experiment). The spike-in (yeast)
-# genome fasta and GTF: pitstop (workflow/rules/pitstop.smk).
+# The human genome fasta (salmon's decoys; pitstop's fasta for the human
+# transcripts) and the spike-in (yeast) genome fasta and GTF (pitstop).
 references:
   human_genome_fa: "/path/to/human_genome.fa"
   yeast_genome_fa: "/path/to/yeast_genome.fa"
   yeast_gtf: "/path/to/yeast.gtf"
 
-# Ribo-seq read lengths counted, [lo, hi] nt, the same window in every library:
-# a window chosen per library can drop a length class at its edge in some
-# libraries only, and the spike-in size factors move with it. 28-30 nt was
-# chosen for our libraries with the collaborators from the rpf_qc plots
-# (24-30 until 2026-12-10); check it for other data (pitstop's qc.tsv, the
-# rpf_qc plots).
+# Ribo-seq read lengths counted, [lo, hi] nt, the same in every library (the
+# spike-in size factors stay comparable). Choose them from the read length QC
+# (pitstop's qc.tsv, the rpf_qc plots).
 read_lengths: [28, 30]
 
 # Ribo-seq read lengths of the QC, [lo, hi] nt; must contain read_lengths.
-# pitstop gives these lengths P-site offsets and a qc.tsv region too, but
-# counts only read_lengths (no count changes with this window); the rpf_qc
-# plots show these lengths.
+# These lengths get P-site offsets and a qc.tsv region but are not counted; the
+# rpf_qc plots show them.
 qc_read_lengths: [24, 32]
 
-# RNA-seq library correction (workflow/rules/rna_correction.smk). Within each
-# condition, each library's log2 CPM deviation from the mean of its replicates
-# is fitted as a smooth function of transcript length and GC (median
-# regression on natural splines). If the library with the most variable fit
-# exceeds max_sd, its counts are divided by the fit and the other libraries
-# are refitted, until none exceeds it.
-#   max_sd          SD of the log2 fit above which a library is corrected
-#   min_mean_count  only transcripts with at least this mean count in the
-#                   condition are fitted
+# RNA-seq library correction (workflow/rules/rna_correction.smk): within each
+# condition, each library's log2 deviation from its replicates is fitted on
+# transcript length and GC. While the most variable fit has an SD above
+# max_sd, that library is divided by its fit and the others are refitted.
+#   max_sd          SD (log2) of a fit above which the library is corrected
+#   min_mean_count  only transcripts with at least this mean count are fitted
 #   spline_df       degrees of freedom of each spline (length, GC)
 rna_correction:
   max_sd: 0.3
   min_mean_count: 10
   spline_df: 5
 
-# The filtered master table (workflow/rules/master.smk), next to the full one:
-# per experiment, a transcript is kept if, in every library of the reference
-# condition, its Ribo-seq ritpm >= min_ribo_tpm and its RNA-seq TPM >=
-# min_rna_tpm. The RNA-seq floor drops transcripts the RNA-seq barely sees
-# (mostly histone mRNAs, which have no poly(A) tail), whose TE is
-# meaningless. Applied after DESeq2: padj is the full table's.
+# The filtered master table, next to the full one: per experiment, a transcript
+# is kept if every library of the reference condition has Ribo-seq ritpm >=
+# min_ribo_tpm and RNA-seq TPM >= min_rna_tpm. Applied after DESeq2.
 master_filter:
   min_ribo_tpm: 5
   min_rna_tpm: 1
