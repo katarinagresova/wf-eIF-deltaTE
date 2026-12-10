@@ -23,10 +23,7 @@ runs/
 # Machine-specific paths (config/local/config.yaml, see README.md)
 config/local/
 
-# Project outputs (results_<dataset>/, logs_<dataset>/: another dataset's run, config/local/<dataset>/)
-results/
-results_*/
-logs_*/
+# Project outputs (the runs: runs/, above)
 validation/
 resources/
 
